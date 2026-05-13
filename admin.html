@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Блог - типо практика</title>
+    <style>
+        :root {
+            --bg-color: #f4f1ea;
+            --nav-bg: #7d7a58;
+            --card-bg: #ffffff;
+            --text-main: #333333;
+            --text-muted: #777777;
+            --border-color: #d1cbb8;
+            --btn-bg: #8f8c6b;
+            --btn-hover: #6b694b;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: var(--bg-color); color: var(--text-main); display: flex; flex-direction: column; height: 100vh; }
+        
+        header { background-color: var(--nav-bg); color: white; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .logo { font-size: 24px; font-weight: bold; }
+        .auth-panel span { margin-right: 15px; }
+        button { background-color: var(--btn-bg); color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; transition: 0.2s; }
+        button:hover { background-color: var(--btn-hover); }
+
+        .container { display: flex; flex: 1; max-width: 1200px; margin: 0 auto; width: 100%; padding: 20px 0; gap: 20px; }
+        .left-sidebar, .right-sidebar { width: 250px; }
+        .main-feed { flex: 1; max-width: 600px; display: flex; flex-direction: column; gap: 20px; }
+
+        .card { background-color: var(--card-bg); border: 1px solid var(--border-color); border-radius: 8px; padding: 15px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+        
+        .create-post textarea { width: 100%; height: 80px; border: 1px solid var(--border-color); border-radius: 5px; padding: 10px; margin-bottom: 10px; resize: none; background: #fdfdfc;}
+        .create-post-controls { display: flex; gap: 10px; margin-bottom: 10px; align-items: center;}
+        .create-post-controls input, .create-post-controls select { padding: 8px; border: 1px solid var(--border-color); border-radius: 5px; flex: 1; }
+        
+        .post-header { display: flex; justify-content: space-between; margin-bottom: 10px; }
+        .post-author { font-weight: bold; color: var(--nav-bg); }
+        .post-privacy { font-size: 12px; color: var(--text-muted); background: #eee; padding: 2px 6px; border-radius: 4px;}
+        .post-content { margin-bottom: 15px; line-height: 1.5; }
+        .post-tags span { display: inline-block; background: #e6e4d5; color: var(--nav-bg); font-size: 12px; padding: 3px 8px; border-radius: 10px; margin-right: 5px; cursor: pointer;}
+        .post-actions { margin-top: 10px; border-top: 1px solid var(--border-color); padding-top: 10px; display: flex; gap: 10px; font-size: 13px;}
+        .post-actions button { background: none; color: var(--nav-bg); padding: 0; font-weight: bold;}
+        .post-actions button:hover { background: none; text-decoration: underline; color: var(--text-main);}
+
+        .comments-section { margin-top: 15px; padding-top: 10px; border-top: 1px dashed var(--border-color); display: none; }
+        .comment { font-size: 13px; margin-bottom: 8px; background: #f9f8f4; padding: 8px; border-radius: 5px; }
+        .comment-input-area { display: flex; gap: 10px; margin-top: 10px; }
+        .comment-input-area input { flex: 1; padding: 8px; border: 1px solid var(--border-color); border-radius: 5px; }
+
+        .user-list-item { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 14px;}
+        .tag-list-item { cursor: pointer; color: var(--nav-bg); margin-bottom: 5px; font-size: 14px;}
+        .tag-list-item:hover { text-decoration: underline; }
+        
+        .hidden-post-overlay { background: #e0ddd3; padding: 20px; text-align: center; border-radius: 5px; border: 1px dashed var(--nav-bg);}
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="logo">Практика - блог</div>
+    <div class="auth-panel" id="authPanel">
+        </div>
+</header>
+
+<div class="container">
+    <aside class="left-sidebar">
+        <div class="card">
+            <h3>Пользователи</h3>
+            <p style="font-size: 12px; color: #777; margin-bottom: 10px;">Для подписки</p>
+            <div id="usersList"></div>
+        </div>
+        <div class="card" style="margin-top: 20px;">
+            <h3>Фильтр ленты</h3>
+            <select id="feedFilter" style="width: 100%; margin-top: 10px; padding: 5px;" onchange="renderPosts()">
+                <option value="all">Все публичные посты</option>
+                <option value="following">Только подписки</option>
+            </select>
+        </div>
+    </aside>
+
+    <main class="main-feed">
+        <div class="card create-post" id="createPostBlock" style="display: none;">
+            <h3>Написать пост</h3>
+            <textarea id="postContent" placeholder="О чем вы думаете?"></textarea>
+            <div class="create-post-controls">
+                <input type="text" id="postTags" placeholder="Теги (через запятую)">
+                <select id="postPrivacy">
+                    <option value="public">Публичный</option>
+                    <option value="followers">Только для подписчиков</option>
+                    <option value="request">Скрытый (только по запросу)</option>
+                </select>
+            </div>
+            <button onclick="createPost()">Опубликовать</button>
+        </div>
+
+        <div id="feed">
+            </div>
+    </main>
+
+    <aside class="right-sidebar">
+        <div class="card">
+            <h3>Популярные теги</h3>
+            <p style="font-size: 12px; color: #777; margin-bottom: 10px;">Нажмите для фильтрации</p>
+            <div id="tagsList"></div>
+            <button onclick="clearTagFilter()" style="margin-top: 10px; width: 100%; font-size: 12px;">Сбросить фильтр тегов</button>
+        </div>
+    </aside>
+</div>
+
+<script>
+    let currentUser = null; 
+    let activeTagFilter = null;
+    
+    let users = [
+        { id: 1, name: 'Иван Иванов' },
+        { id: 2, name: 'Анна Смирнова' },
+        { id: 3, name: 'Петр Сидоров' }
+    ];
+
+    let following = []; 
+    let grantedRequests = []; 
+
+    let posts = [
+        { id: 1, authorId: 2, authorName: 'Анна Смирнова', content: 'Всем привет! Это мой первый публичный пост.', privacy: 'public', tags: ['приветствие', 'блог'], comments: [{author: 'Иван Иванов', text: 'Добро пожаловать!'}] },
+        { id: 2, authorId: 3, authorName: 'Петр Сидоров', content: 'Секретная информация о проекте Khaki.', privacy: 'request', tags: ['секрет', 'работа'], comments: [] },
+        { id: 3, authorId: 2, authorName: 'Анна Смирнова', content: 'Этот пост увидят только мои подписчики.', privacy: 'followers', tags: ['личное'], comments: [] }
+    ];
+
+    function init() {
+        renderAuthPanel();
+        renderUsersList();
+        extractAndRenderTags();
+        renderPosts();
+    }
+
+    function toggleAuth() {
+        if (currentUser) {
+            currentUser = null;
+            following = [];
+            grantedRequests = [];
+            document.getElementById('createPostBlock').style.display = 'none';
+        } else {
+            let name = prompt("Введите ваше имя для регистрации/входа:");
+            if (name && name.trim() !== "") {
+                currentUser = { id: Date.now(), name: name };
+                document.getElementById('createPostBlock').style.display = 'block';
+            }
+        }
+        renderAuthPanel();
+        renderUsersList();
+        renderPosts();
+    }
+
+    function renderAuthPanel() {
+        const panel = document.getElementById('authPanel');
+        if (currentUser) {
+            panel.innerHTML = `<span>Привет, ${currentUser.name}</span> <button onclick="toggleAuth()">Выйти</button>`;
+        } else {
+            panel.innerHTML = `<button onclick="toggleAuth()">Войти / Регистрация</button>`;
+        }
+    }
+
+    function renderUsersList() {
+        const list = document.getElementById('usersList');
+        list.innerHTML = '';
+        users.forEach(u => {
+            if (currentUser && u.id === currentUser.id) return; // Себя не показываем
+            const isFollowing = following.includes(u.id);
+            list.innerHTML += `
+                <div class="user-list-item">
+                    <span>${u.name}</span>
+                    <button style="padding: 2px 5px; font-size: 12px; background: ${isFollowing ? '#ccc' : 'var(--btn-bg)'}" 
+                            onclick="toggleFollow(${u.id})" ${!currentUser ? 'disabled' : ''}>
+                        ${isFollowing ? 'Отписаться' : 'Подписаться'}
+                    </button>
+                </div>
+            `;
+        });
+    }
+
+    function toggleFollow(userId) {
+        if (following.includes(userId)) {
+            following = following.filter(id => id !== userId);
+        } else {
+            following.push(userId);
+        }
+        renderUsersList();
+        renderPosts();
+    }
+
+    function createPost() {
+        const content = document.getElementById('postContent').value;
+        const tagsInput = document.getElementById('postTags').value;
+        const privacy = document.getElementById('postPrivacy').value;
+
+        if (!content.trim()) return alert("Пост не может быть пустым");
+
+        const tags = tagsInput.split(',').map(t => t.trim().toLowerCase()).filter(t => t);
+
+        const newPost = {
+            id: Date.now(),
+            authorId: currentUser.id,
+            authorName: currentUser.name,
+            content: content,
+            privacy: privacy,
+            tags: tags,
+            comments: []
+        };
+
+        posts.unshift(newPost); 
+        document.getElementById('postContent').value = '';
+        document.getElementById('postTags').value = '';
+        extractAndRenderTags();
+        renderPosts();
+    }
+
+    function deletePost(id) {
+        if(confirm("Удалить пост?")) {
+            posts = posts.filter(p => p.id !== id);
+            extractAndRenderTags();
+            renderPosts();
+        }
+    }
+
+    function editPost(id) {
+        const post = posts.find(p => p.id === id);
+        const newContent = prompt("Редактировать пост:", post.content);
+        if (newContent !== null && newContent.trim() !== "") {
+            post.content = newContent;
+            renderPosts();
+        }
+    }
+
+    function renderPosts() {
+        const feed = document.getElementById('feed');
+        const filterType = document.getElementById('feedFilter').value;
+        feed.innerHTML = '';
+
+        posts.forEach(post => {
+            let isVisible = false;
+            let isHiddenRequest = false;
+
+            if (post.privacy === 'public') isVisible = true;
+            else if (currentUser && post.authorId === currentUser.id) isVisible = true; // Свои видим всегда
+            else if (post.privacy === 'followers' && currentUser && following.includes(post.authorId)) isVisible = true;
+            else if (post.privacy === 'request') {
+                if (grantedRequests.includes(post.id)) isVisible = true;
+                else isHiddenRequest = true; 
+            }
+
+            if (filterType === 'following' && post.authorId !== currentUser?.id && !following.includes(post.authorId)) {
+                isVisible = false;
+                isHiddenRequest = false;
+            }
+
+            if (activeTagFilter && !post.tags.includes(activeTagFilter)) {
+                isVisible = false;
+                isHiddenRequest = false;
+            }
+
+            if (!isVisible && !isHiddenRequest) return;
+
+            const isOwner = currentUser && currentUser.id === post.authorId;
+            let postHtml = `<div class="card" style="margin-bottom: 20px;">
+                <div class="post-header">
+                    <span class="post-author">${post.authorName}</span>
+                    <span class="post-privacy">${post.privacy === 'request' ? 'По запросу' : post.privacy === 'followers' ? 'Для подписчиков' : 'Публичный'}</span>
+                </div>`;
+
+            if (isHiddenRequest && !isOwner) {
+                postHtml += `
+                    <div class="hidden-post-overlay">
+                        <p>Контент этого поста скрыт автором.</p>
+                        <button style="margin-top: 10px;" onclick="requestAccess(${post.id})" ${!currentUser ? 'disabled' : ''}>Запросить доступ</button>
+                    </div>`;
+            } else {
+                postHtml += `<div class="post-content">${post.content}</div>`;
+                
+                if (post.tags.length > 0) {
+                    postHtml += `<div class="post-tags">${post.tags.map(t => `<span onclick="filterByTag('${t}')">#${t}</span>`).join('')}</div>`;
+                }
+
+                postHtml += `<div class="post-actions">
+                    <button onclick="toggleComments(${post.id})">Комментарии (${post.comments.length})</button>
+                    ${isOwner ? `<button onclick="editPost(${post.id})">Редактировать</button> <button onclick="deletePost(${post.id})">Удалить</button>` : ''}
+                </div>`;
+
+                postHtml += `<div class="comments-section" id="comments-${post.id}">`;
+                post.comments.forEach(c => {
+                    postHtml += `<div class="comment"><strong>${c.author}:</strong> ${c.text}</div>`;
+                });
+                if (currentUser) {
+                    postHtml += `<div class="comment-input-area">
+                        <input type="text" id="comment-input-${post.id}" placeholder="Написать комментарий...">
+                        <button onclick="addComment(${post.id})">Отправить</button>
+                    </div>`;
+                } else {
+                    postHtml += `<p style="font-size:12px; color:#999; margin-top:5px;">Войдите, чтобы комментировать.</p>`;
+                }
+                postHtml += `</div>`; 
+            }
+
+            postHtml += `</div>`; 
+            feed.innerHTML += postHtml;
+        });
+
+        if (feed.innerHTML === '') {
+            feed.innerHTML = '<p style="text-align:center; color:#777;">Нет постов для отображения.</p>';
+        }
+    }
+
+    function requestAccess(postId) {
+        if (!currentUser) return alert("Необходимо войти в систему!");
+        alert("Запрос отправлен и (для прототипа) автоматически одобрен!");
+        grantedRequests.push(postId);
+        renderPosts();
+    }
+
+    function toggleComments(postId) {
+        const el = document.getElementById(`comments-${postId}`);
+        el.style.display = el.style.display === 'block' ? 'none' : 'block';
+    }
+
+    function addComment(postId) {
+        const input = document.getElementById(`comment-input-${postId}`);
+        if (!input.value.trim()) return;
+        
+        const post = posts.find(p => p.id === postId);
+        post.comments.push({ author: currentUser.name, text: input.value });
+        renderPosts();
+        
+        setTimeout(() => document.getElementById(`comments-${postId}`).style.display = 'block', 0);
+    }
+
+    function extractAndRenderTags() {
+        const tagsContainer = document.getElementById('tagsList');
+        tagsContainer.innerHTML = '';
+        let allTags = new Set();
+        posts.forEach(p => p.tags.forEach(t => allTags.add(t)));
+        
+        allTags.forEach(tag => {
+            tagsContainer.innerHTML += `<div class="tag-list-item" onclick="filterByTag('${tag}')">#${tag}</div>`;
+        });
+    }
+
+    function filterByTag(tag) {
+        activeTagFilter = tag;
+        renderPosts();
+    }
+
+    function clearTagFilter() {
+        activeTagFilter = null;
+        renderPosts();
+    }
+
+    init();
+</script>
+</body>
+</html>
